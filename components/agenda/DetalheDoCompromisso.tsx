@@ -202,9 +202,20 @@ export function DetalheDoCompromisso({
               )}
             </p>
             {a.contact_id ? (
-              <Link href={`/app/contacts/${a.contact_id}`} className="underline">
-                {t("Ver contato")}
-              </Link>
+              <p className="flex flex-wrap gap-3">
+                <Link href={`/app/contacts/${a.contact_id}`} className="underline">
+                  {t("Ver contato")}
+                </Link>
+                {/* Abre em outra aba: o médico atende com a Agenda ao lado. */}
+                <a
+                  href={`/app/prontuario?contato=${a.contact_id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  {t("Abrir prontuário")}
+                </a>
+              </p>
             ) : (
               <p>{t("Compromisso pessoal, sem cliente vinculado.")}</p>
             )}

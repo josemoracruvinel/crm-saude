@@ -2020,6 +2020,7 @@ export const DICIONARIO: Traducoes = {
   "Respostas rápidas": { es: "Respuestas rápidas" },
   // Fluxo Care: a porta do prontuário no menu (app/app/prontuario).
   "Prontuário": { es: "Historia clínica" },
+  "Abrir prontuário": { es: "Abrir historia clínica" },
   "Para onde o item Prontuário do menu leva.": {
     es: "Adónde lleva el elemento Historia clínica del menú.",
   },

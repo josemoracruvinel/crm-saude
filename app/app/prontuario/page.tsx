@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { valorDaInstalacao } from "@/lib/instalacao/config";
-import { destinoDoProntuario } from "@/lib/prontuario/destino";
+import { destinoDoContatoNoProntuario, destinoDoProntuario } from "@/lib/prontuario/destino";
 
 /**
  * Fluxo Care — a porta "Prontuário" do menu.
@@ -18,10 +18,16 @@ import { destinoDoProntuario } from "@/lib/prontuario/destino";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Prontuário" };
 
-export default async function ProntuarioPage() {
+export default async function ProntuarioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ contato?: string }>;
+}) {
   const user = await requireAuth();
+  const { contato } = await searchParams;
   const { valor } = await valorDaInstalacao("PRONTUARIO_URL");
-  const destino = destinoDoProntuario(valor);
+  // `?contato=<id>` vem do botão "Abrir prontuário" (Agenda, Inbox).
+  const destino = contato ? destinoDoContatoNoProntuario(valor, contato) : destinoDoProntuario(valor);
   if (destino) redirect(destino);
 
   const t = (texto: string) => traduzir(texto, user.idioma);

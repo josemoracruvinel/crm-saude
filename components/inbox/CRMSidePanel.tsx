@@ -1095,6 +1095,16 @@ export function CRMSidePanel({
           />
           <div className="flex flex-wrap gap-2 pt-1">
             {contactId&&conversation?<Link className="underline" href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>{t("Marcar compromisso")}</Link>:null}
+            {contactId ? (
+              <a
+                className="underline"
+                href={`/app/prontuario?contato=${contactId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Abrir prontuário")}
+              </a>
+            ) : null}
             <Button
               size="sm"
               variant="outline"

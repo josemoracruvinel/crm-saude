@@ -8,6 +8,11 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
+## [1.106.1] — 2026-11-28
+### Novidades
+- **Botão "Abrir prontuário" na Agenda e na Inbox.** No detalhe da consulta (Agenda) e na ficha do contato (Inbox) há agora o link "Abrir prontuário", que abre o prontuário em outra aba. Se o paciente já tem prontuário ligado ao contato do WhatsApp, abre a ficha dele. Se ainda não tem, abre "Novo paciente" com o contato já escolhido: o profissional confere o nome completo, informa a data de nascimento e cria. O prontuário nunca é criado sozinho. Só o profissional cadastrado vê paciente, como antes.
+  - Precisa do endereço do prontuário em Admin › Credenciais (`PRONTUARIO_URL`) e da versão do prontuário que entende o link. Sem o endereço, o botão mostra o mesmo aviso do menu Prontuário.
+
 ## [1.106.0] — 2026-11-26
 ### Novidades
 - **A consulta paga pelo Asaas já abre a comanda no nome do profissional, para o repasse.** Quando o pagamento da consulta cai, o sistema abre a comanda com o serviço, o valor pago e o profissional que atende, já com o percentual da regra de comissão. Depois da consulta, a equipe fecha a comanda em Comandas, com a forma de pagamento do Asaas. Fechar marca a consulta como atendida e lança a comissão, que aparece em Faturamento › "Comissão por pessoa" no período escolhido (por exemplo, a semana). Falta ou reembolso: a comanda não é fechada e não gera repasse.
