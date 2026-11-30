@@ -20,6 +20,7 @@
  */
 import type { SituacaoDaCobranca, CobrancaLida, AsaasDaClinica } from "./asaas";
 import type { ModoDaConexao } from "./conexao";
+import type { DesfechoDoPrograma } from "./programa";
 
 export interface ConsultaDaCobranca {
   status: string;
@@ -212,10 +213,17 @@ export interface ProcessarDeps {
    * pela comanda única por consulta; melhor esforço, nunca lança.
    */
   abreComanda(orgId: string, appointmentId: string, consulta: ConsultaDaCobranca, cobranca: CobrancaGuardada): Promise<void>;
+  /**
+   * Cobrança que não nasceu aqui pode ser a de um LINK DE PAGAMENTO de programa
+   * por assinatura (`./programa.ts`). Opcional: sem ela, o comportamento é o de
+   * antes ("desconhecida").
+   */
+  programa?(orgId: string, asaas: AsaasDaClinica, providerPaymentId: string): Promise<DesfechoDoPrograma>;
   clock(): Date;
 }
 
 export type DesfechoDoAviso =
+  | Exclude<DesfechoDoPrograma, "nao_e_do_programa">
   | "sem_conexao"
   | "cobranca_desconhecida"
   | "registrado"
@@ -231,8 +239,13 @@ export async function processarPagamento(
   const conexao = await deps.conexao(org);
   if (!conexao) return "sem_conexao";
   const guardada = await deps.cobrancaPorId(org, input.providerPaymentId);
-  // Cobrança que não nasceu aqui (feita à mão no painel do Asaas): não é nossa.
-  if (!guardada) return "cobranca_desconhecida";
+  // Cobrança que não nasceu aqui (feita à mão no painel do Asaas): só interessa
+  // se veio do link de um programa por assinatura; senão, não é nossa.
+  if (!guardada) {
+    if (!deps.programa) return "cobranca_desconhecida";
+    const desfecho = await deps.programa(org, conexao.asaas, input.providerPaymentId);
+    return desfecho === "nao_e_do_programa" ? "cobranca_desconhecida" : desfecho;
+  }
 
   const lida = await conexao.asaas.lerCobranca(input.providerPaymentId);
   const pagoAgora = lida.situacao === "pago" && guardada.situacao !== "pago";

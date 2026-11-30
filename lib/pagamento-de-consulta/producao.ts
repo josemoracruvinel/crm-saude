@@ -20,8 +20,11 @@ import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { logger } from "@/lib/logger";
 import { agendaSettingsSchema } from "@/lib/schemas/settings";
 
+import { moveLeadHandler } from "@/app/api/v1/leads/_handler";
+import { encontrarContatoPorTelefone } from "@/lib/channels/contato-por-telefone";
 import type { CobrarDeps, CobrancaGuardada, ConsultaDaCobranca, ProcessarDeps } from "./cobranca";
 import { asaasDaOrganizacao } from "./conexao";
+import { lerConfigDoPrograma, processarPagamentoDoPrograma, type ProgramaDeps } from "./programa";
 
 const COLUNAS_DA_COBRANCA = "id, provider_payment_id, appointment_id, situacao, link, valor_cents, vencimento, confirmou_consulta";
 
@@ -296,6 +299,9 @@ export function criarDepsDeProcessar(admin: SupabaseClient): ProcessarDeps {
 
     abreComanda: (orgId, appointmentId, consulta, cobranca) => abrirComandaDaConsulta(admin, orgId, appointmentId, consulta, cobranca),
 
+    programa: (orgId, asaas, providerPaymentId) =>
+      processarPagamentoDoPrograma(criarDepsDoPrograma(admin), asaas, { organizationId: orgId, providerPaymentId }),
+
     clock: () => new Date(),
   };
 }
@@ -440,4 +446,120 @@ export async function cancelarCobrancasDasConsultas(admin: SupabaseClient, appoi
     });
   }
   return canceladas;
+}
+
+/**
+ * As dependências do programa por assinatura (`./programa.ts`). Toda consulta
+ * filtra `organization_id`: o admin client ignora a RLS, e a organização vem da
+ * conexão do aviso, nunca do corpo.
+ */
+export function criarDepsDoPrograma(admin: SupabaseClient): ProgramaDeps {
+  return {
+    async config(orgId) {
+      const { data, error } = await admin.from("organizations").select("settings").eq("id", orgId).maybeSingle();
+      if (error) throw new Error(`organizations: ${error.message}`);
+      return lerConfigDoPrograma((data as { settings?: unknown } | null)?.settings);
+    },
+
+    async etapa(orgId, etapaId) {
+      const { data, error } = await admin
+        .from("crm_stages")
+        .select("pipeline_id, position, is_archived")
+        .eq("organization_id", orgId)
+        .eq("id", etapaId)
+        .maybeSingle();
+      if (error) throw new Error(`crm_stages: ${error.message}`);
+      const linha = data as { pipeline_id: string; position: number; is_archived: boolean } | null;
+      if (!linha || linha.is_archived) return null;
+      return { pipeline_id: linha.pipeline_id, position: Number(linha.position) };
+    },
+
+    async contatoPorTelefone(orgId, telefone) {
+      const achado = await encontrarContatoPorTelefone(admin, orgId, telefone);
+      return achado?.id ?? null;
+    },
+
+    async contatoPorEmail(orgId, email) {
+      const { data, error } = await admin
+        .from("contacts")
+        .select("id")
+        .eq("organization_id", orgId)
+        .eq("email_normalized", email.trim().toLowerCase())
+        .is("is_merged_into", null)
+        .order("created_at", { ascending: true })
+        .limit(1);
+      if (error) throw new Error(`contacts: ${error.message}`);
+      return ((data ?? [])[0] as { id: string } | undefined)?.id ?? null;
+    },
+
+    async cardAberto(orgId, contactId, pipelineId) {
+      const { data, error } = await admin
+        .from("crm_leads")
+        .select("id, stage_id, created_at")
+        .eq("organization_id", orgId)
+        .eq("contact_id", contactId)
+        .eq("pipeline_id", pipelineId)
+        .eq("status", "open")
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (error) throw new Error(`crm_leads: ${error.message}`);
+      const card = ((data ?? [])[0] as { id: string; stage_id: string | null } | undefined) ?? null;
+      if (!card) return null;
+      if (!card.stage_id) return { id: card.id, stage_position: Number.NEGATIVE_INFINITY };
+      const { data: etapa, error: erroDaEtapa } = await admin
+        .from("crm_stages")
+        .select("position")
+        .eq("organization_id", orgId)
+        .eq("id", card.stage_id)
+        .maybeSingle();
+      if (erroDaEtapa) throw new Error(`crm_stages: ${erroDaEtapa.message}`);
+      return { id: card.id, stage_position: Number((etapa as { position: number } | null)?.position ?? Number.NEGATIVE_INFINITY) };
+    },
+
+    async moverCard(orgId, leadId, etapaId) {
+      await moveLeadHandler(
+        admin,
+        { organization_id: orgId, actor: { type: "webhook_source", id: "asaas-programa-por-assinatura" }, requestId: `programa:${leadId}` },
+        leadId,
+        { to_stage_id: etapaId },
+      );
+      logger.info("[pagamento-de-consulta] programa iniciado pelo pagamento", { organization_id: orgId, lead_id: leadId });
+    },
+
+    async avisaEquipe(orgId, motivo, contactId) {
+      try {
+        const idioma = await idiomaDaOrg(admin, orgId);
+        const titulo =
+          motivo === "programa_sem_contato"
+            ? traduzir("Pagamento do programa sem contato encontrado", idioma)
+            : traduzir("Pagamento do programa sem card aberto", idioma);
+        const corpo =
+          motivo === "programa_sem_contato"
+            ? traduzir(
+                "Chegou o pagamento do link do programa, mas o telefone e o e-mail informados no Asaas não batem com nenhum contato. Confira no Asaas quem pagou e mova o card dessa pessoa para a etapa de início.",
+                idioma,
+              )
+            : traduzir(
+                "Chegou o pagamento do link do programa, mas o contato não tem card aberto no funil do programa. Crie o card na etapa de início para o programa começar.",
+                idioma,
+              );
+        const { error } = await admin.from("agent_inbox_items").insert({
+          organization_id: orgId,
+          kind: "other",
+          severity: "warn",
+          title: titulo,
+          body: corpo,
+          ref_kind: null,
+          ref_id: null,
+        });
+        if (error) throw new Error(error.message);
+        logger.info("[pagamento-de-consulta] aviso do programa aberto", { organization_id: orgId, motivo, com_contato: contactId !== null });
+      } catch (err) {
+        logger.warn("[pagamento-de-consulta] aviso do programa não aberto", {
+          organization_id: orgId,
+          error: err instanceof Error ? err.message.slice(0, 200) : "erro",
+        });
+      }
+    },
+  };
 }

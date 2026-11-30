@@ -61,6 +61,10 @@ const cobrancaDoAsaas = z.object({
   invoiceUrl: z.string().nullish(),
   externalReference: z.string().nullish(),
   value: z.number().nullish(),
+  /** Link de pagamento de onde a cobrança nasceu (o "Programa por assinatura"). */
+  paymentLink: z.string().nullish(),
+  subscription: z.string().nullish(),
+  customer: z.string().nullish(),
 });
 
 export interface CobrancaLida {
@@ -70,7 +74,27 @@ export interface CobrancaLida {
   vencimento: string | null;
   referencia: string | null;
   valorCents: number | null;
+  /** Id do link de pagamento do Asaas que gerou a cobrança (`null` = cobrança avulsa). */
+  linkDePagamento: string | null;
+  /** Id da assinatura no Asaas, quando a cobrança é uma mensalidade. */
+  assinatura: string | null;
+  /** Id do cliente no Asaas. */
+  cliente: string | null;
 }
+
+/** O que o CRM lê do cliente do Asaas — só o necessário para achar o contato. */
+export interface ClienteLido {
+  email: string | null;
+  celular: string | null;
+  telefone: string | null;
+}
+
+const clienteDoAsaas = z.object({
+  id: z.string().min(1),
+  email: z.string().nullish(),
+  mobilePhone: z.string().nullish(),
+  phone: z.string().nullish(),
+});
 
 export interface DependenciasDoAsaasDaClinica {
   chave: string;
@@ -104,6 +128,9 @@ function lerCobranca(bruto: unknown): CobrancaLida {
     vencimento: c.dueDate ?? null,
     referencia: c.externalReference ?? null,
     valorCents: typeof c.value === "number" ? Math.round(c.value * 100) : null,
+    linkDePagamento: c.paymentLink ?? null,
+    assinatura: c.subscription ?? null,
+    cliente: c.customer ?? null,
   };
 }
 
@@ -247,6 +274,16 @@ export function criarAsaasDaClinica(dep: DependenciasDoAsaasDaClinica) {
 
     async lerCobranca(id: string): Promise<CobrancaLida> {
       return lerCobranca(await chamar("GET", `/payments/${encodeURIComponent(id)}`));
+    },
+
+    /**
+     * Contato do cliente (e-mail e telefones), para achar a ficha no CRM. Nada
+     * disso é gravado nem registrado em log: serve só para a busca.
+     */
+    async lerCliente(id: string): Promise<ClienteLido> {
+      const c = ler(clienteDoAsaas, await chamar("GET", `/customers/${encodeURIComponent(id)}`));
+      const limpo = (v: string | null | undefined) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+      return { email: limpo(c.email), celular: limpo(c.mobilePhone), telefone: limpo(c.phone) };
     },
 
     /** Remove a cobrança pendente: o link para de aceitar pagamento. 404 = já não existe. */

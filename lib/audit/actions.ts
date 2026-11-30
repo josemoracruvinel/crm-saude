@@ -1465,6 +1465,10 @@ export const AUDIT_ACTIONS = [
   // mudou (4 últimos caracteres, teste ou produção) — nunca a chave.
   "consulta_pagamento.conectado",
   "consulta_pagamento.desconectado",
+  // O link de pagamento do Asaas que libera o início de um programa por
+  // assinatura, e a etapa de início (Configurações › Financeiro). O metadata diz
+  // se ligou ou desligou e a etapa — o link fica na configuração, não no audit.
+  "consulta_pagamento.programa_configurado",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

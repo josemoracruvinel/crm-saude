@@ -8,6 +8,11 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
+## [1.108.0] — 2026-11-30
+### Novidades
+- **Programa por assinatura: o pagamento do link do Asaas libera o início sozinho.** Quem vende um programa com mensalidade (por exemplo, 8 semanas de acompanhamento) pode criar o link de assinatura no painel do Asaas e dizer ao CRM qual é esse link e qual etapa do funil começa o programa. Quando o primeiro pagamento cai, o CRM relê o pagamento na API do Asaas, acha o contato pelo celular, telefone ou e-mail informado no pagamento e move o card dele para a etapa de início. Se houver uma regra de automação nessa etapa, como "iniciar fluxo", o programa começa sem ninguém mexer. As mensalidades seguintes não mexem no card. Se o contato não for encontrado, a equipe recebe um aviso para resolver à mão.
+  - Precisa da conta Asaas conectada em **Configurações › Financeiro** (o mesmo cartão da cobrança de consultas) e da configuração pela rota `PUT /api/v1/financeiro/pagamento-de-consulta/programa` com `{ "link": "<link do Asaas>", "etapa_id": "<etapa>" }`. Sem essa configuração, nada muda.
+
 ## [1.107.0] — 2026-11-30
 ### Novidades
 - **Boletim de métricas de todas as clínicas, para o dono da instalação.** A nova rota `GET /api/v1/plataforma/metricas` devolve, para cada organização, só números: leads novos, ganhos, perdidos e abertos por etapa; consultas marcadas e por situação; cobranças do Asaas e valor recebido; comandas fechadas; repasse por profissional (pendente, pago e estornado); conversas esperando resposta há mais de 10 minutos; WhatsApp por situação; uso e custo da IA, com a média de tokens por chamada; automações com falha; pedidos LGPD perto do prazo; e a situação da assinatura. Ela também traz o total da plataforma. Nenhum nome, telefone ou mensagem de paciente sai dela. `?dias=` escolhe o período (1 a 90; o padrão é 1, as últimas 24 horas).
