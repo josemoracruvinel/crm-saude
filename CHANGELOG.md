@@ -8,6 +8,11 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
+## [1.107.0] — 2026-11-30
+### Novidades
+- **Boletim de métricas de todas as clínicas, para o dono da instalação.** A nova rota `GET /api/v1/plataforma/metricas` devolve, para cada organização, só números: leads novos, ganhos, perdidos e abertos por etapa; consultas marcadas e por situação; cobranças do Asaas e valor recebido; comandas fechadas; repasse por profissional (pendente, pago e estornado); conversas esperando resposta há mais de 10 minutos; WhatsApp por situação; uso e custo da IA, com a média de tokens por chamada; automações com falha; pedidos LGPD perto do prazo; e a situação da assinatura. Ela também traz o total da plataforma. Nenhum nome, telefone ou mensagem de paciente sai dela. `?dias=` escolhe o período (1 a 90; o padrão é 1, as últimas 24 horas).
+  - **Vem desligada.** Para ligar, ponha no `.env` um segredo de 32 caracteres ou mais em `PLATFORM_METRICS_SECRET` (`openssl rand -hex 32`) e entregue esse segredo só a quem vai ler o boletim, que o manda como `Authorization: Bearer <segredo>`. Sem o segredo, a rota responde 404 e nada muda. Erros de senha seguidos são bloqueados por um minuto.
+
 ## [1.106.1] — 2026-11-28
 ### Novidades
 - **Botão "Abrir prontuário" na Agenda e na Inbox.** No detalhe da consulta (Agenda) e na ficha do contato (Inbox) há agora o link "Abrir prontuário", que abre o prontuário em outra aba. Se o paciente já tem prontuário ligado ao contato do WhatsApp, abre a ficha dele. Se ainda não tem, abre "Novo paciente" com o contato já escolhido: o profissional confere o nome completo, informa a data de nascimento e cria. O prontuário nunca é criado sozinho. Só o profissional cadastrado vê paciente, como antes.
