@@ -8,6 +8,13 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
+## [1.109.0] — 2026-12-02
+### Novidades
+- **A IA para sozinha quando está conversando com outro robô.** Número reaproveitado ou divulgado recebe mensagens automáticas de empresas: operadora, banco, transportadora, menus de "escolha uma opção". A IA respondia, o robô respondia de volta em segundos, e os dois ficavam trocando mensagens sem parar, gastando IA à toa. Numa instalação real, foram 31 respostas em 12 minutos com o atendimento automático de uma operadora. Agora, quando a IA já respondeu 5 vezes em 10 minutos na mesma conversa e pelo menos 4 respostas do outro lado chegaram em até 8 segundos, ritmo de robô e não de gente, o CRM tira a IA daquela conversa e abre o aviso "Parece um robô: a IA parou nesta conversa" na Central. A conferência é feita antes de chamar a IA, então ela não gasta nada. Se for uma pessoa de verdade, basta devolver a conversa para a IA, como em qualquer transferência. Nada a fazer na instalação.
+
+### Correções
+- Teste de cobrança de consulta ajustado aos campos novos da 1.108.0 (sem efeito na instalação).
+
 ## [1.108.0] — 2026-11-30
 ### Novidades
 - **Programa por assinatura: o pagamento do link do Asaas libera o início sozinho.** Quem vende um programa com mensalidade (por exemplo, 8 semanas de acompanhamento) pode criar o link de assinatura no painel do Asaas e dizer ao CRM qual é esse link e qual etapa do funil começa o programa. Quando o primeiro pagamento cai, o CRM relê o pagamento na API do Asaas, acha o contato pelo celular, telefone ou e-mail informado no pagamento e move o card dele para a etapa de início. Se houver uma regra de automação nessa etapa, como "iniciar fluxo", o programa começa sem ninguém mexer. As mensalidades seguintes não mexem no card. Se o contato não for encontrado, a equipe recebe um aviso para resolver à mão.

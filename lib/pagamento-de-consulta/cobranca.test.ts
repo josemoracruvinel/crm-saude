@@ -30,7 +30,7 @@ function consulta(p: Partial<ConsultaDaCobranca> = {}): ConsultaDaCobranca {
 }
 
 function lida(p: Partial<CobrancaLida> = {}): CobrancaLida {
-  return { id: "pay_1", situacao: "pendente", link: "https://sandbox.asaas.com/i/abc", vencimento: "2026-11-27", referencia: "ap-1", valorCents: 12000, ...p };
+  return { id: "pay_1", situacao: "pendente", link: "https://sandbox.asaas.com/i/abc", vencimento: "2026-11-27", referencia: "ap-1", valorCents: 12000, linkDePagamento: null, assinatura: null, cliente: null, ...p } as CobrancaLida;
 }
 
 function asaasDublado(p: { cobranca?: CobrancaLida; garantir?: () => Promise<string> } = {}) {

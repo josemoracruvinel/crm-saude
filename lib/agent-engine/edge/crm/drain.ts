@@ -37,6 +37,7 @@ import {
   reabrirLeituraAdiada,
 } from '@/lib/messaging/media/leitura-adiada';
 import { midiaDerivavelPendente } from './midia-derivavel';
+import { aplicarTravaDeRobo } from './trava-de-robo';
 import { haQuemAtendaASessao } from '@/lib/ai/agents/quem-atende-a-sessao';
 import { decidirElegibilidadeDaConversa } from '@/lib/ai/elegibilidade/consulta-pg';
 import { deveCederTurnoAoRetorno } from '@/lib/followup/ceder-turno-ao-retorno';
@@ -397,6 +398,20 @@ async function processEvent(
       inbound_message_id: p.inbound_message_id,
       ultima_inbound_id: ultimaInbound[0].id,
     });
+    return 'processado';
+  }
+
+  // TRAVA DE ROBÔ (toda instalação): a IA não conversa em laço com outro robô
+  // (operadora, transportadora, menu automático). Decidida aqui, ANTES de
+  // enfileirar, pela régua de tempo de `trava-de-robo.ts` — sem gasto de modelo.
+  // Travou = a conversa já foi passada para uma pessoa; o turno não existe.
+  if (
+    await aplicarTravaDeRobo(
+      pool,
+      { organizationId: event.organization_id, conversationId: p.conversation_id, contactId: p.contact_id },
+      log,
+    )
+  ) {
     return 'processado';
   }
 
