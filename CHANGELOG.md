@@ -8,6 +8,10 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
+## [1.110.0] — 2026-12-03
+### Novidades
+- **Fluxo com "uma mensagem por manhã" não pula mais um dia de quem entra à tarde.** A espera que não é interrompida quando o contato responde (imune à resposta) só podia ser publicada com 24 horas ou mais. Num fluxo diário com horário de 7h às 9h, quem entrava às 14h só recebia a próxima mensagem dois dias depois: as 24 horas terminavam às 14h do dia seguinte, depois do horário, e a mensagem ficava para a outra manhã. Agora, quando a espera imune tem um horário para terminar, ela pode ter a partir de 1 hora. Com 12 horas e horário de 7h às 9h, quem entra às 14h recebe às 7h do dia seguinte, e a mensagem das 7h volta às 7h do outro dia. Sem horário, o mínimo de 24 horas continua igual. Fluxos já publicados não mudam: para usar, ajuste a espera e publique de novo. Nada a fazer na instalação.
+
 ## [1.109.0] — 2026-12-02
 ### Novidades
 - **A IA para sozinha quando está conversando com outro robô.** Número reaproveitado ou divulgado recebe mensagens automáticas de empresas: operadora, banco, transportadora, menus de "escolha uma opção". A IA respondia, o robô respondia de volta em segundos, e os dois ficavam trocando mensagens sem parar, gastando IA à toa. Numa instalação real, foram 31 respostas em 12 minutos com o atendimento automático de uma operadora. Agora, quando a IA já respondeu 5 vezes em 10 minutos na mesma conversa e pelo menos 4 respostas do outro lado chegaram em até 8 segundos, ritmo de robô e não de gente, o CRM tira a IA daquela conversa e abre o aviso "Parece um robô: a IA parou nesta conversa" na Central. A conferência é feita antes de chamar a IA, então ela não gasta nada. Se for uma pessoa de verdade, basta devolver a conversa para a IA, como em qualquer transferência. Nada a fazer na instalação.

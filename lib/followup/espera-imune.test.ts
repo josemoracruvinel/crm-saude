@@ -184,6 +184,30 @@ describe("validatePublish — immune_wait_too_short", () => {
     expect(codigos(r)).not.toContain("immune_wait_too_short");
   });
 
+  function comHorario(g: unknown, horario: unknown) {
+    const grafoComHorario = g as { nodes: Array<{ id: string; config: Record<string, unknown> }> };
+    const w = grafoComHorario.nodes.find((n) => n.id === "w1");
+    if (w) w.config = { ...w.config, ate_o_horario: horario };
+    return grafoComHorario as never;
+  }
+  const MANHA = { start: "07:00", end: "09:00", weekdays: [0, 1, 2, 3, 4, 5, 6] };
+
+  it("aceita imunidade de 12h quando há horário para terminar (um toque por manhã)", () => {
+    const r = validateFlowForPublish(comHorario(grafo(12 * 3_600_000, true), MANHA));
+    expect(codigos(r)).not.toContain("immune_wait_too_short");
+  });
+
+  it("com horário, o piso é 1h", () => {
+    const r = validateFlowForPublish(comHorario(grafo(30 * 60_000, true), MANHA));
+    expect(codigos(r)).toContain("immune_wait_too_short");
+  });
+
+  it("horário inválido não abre a exceção: volta o piso de 24h", () => {
+    const torto = { start: "09:00", end: "07:00", weekdays: [1] };
+    const r = validateFlowForPublish(comHorario(grafo(12 * 3_600_000, true), torto));
+    expect(codigos(r)).toContain("immune_wait_too_short");
+  });
+
   it("não cobra o piso de quem não é imune", () => {
     const r = validateFlowForPublish(grafo(600_000, false));
     expect(codigos(r)).not.toContain("immune_wait_too_short");

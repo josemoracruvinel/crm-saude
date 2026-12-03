@@ -384,6 +384,8 @@ function validarSuperficie(
 }
 
 const LONG_WAIT_THRESHOLD_MS = 86_400_000; // 24h
+/** Piso da espera imune que tem horário para terminar (`ate_o_horario`): 1h. */
+const PISO_DA_IMUNE_COM_HORARIO_MS = 3_600_000;
 const MIN_CYCLE_WAIT_MS = 300_000; // 5min
 const MAX_PATH_STEPS = 30;
 /**
@@ -1128,15 +1130,26 @@ export function validateFlowForPublish(
   // no meio da conversa: ele responde, e nada no motor encurta a espera — que é
   // exatamente o que a imunidade promete, e exatamente o que ninguém quer num
   // intervalo curto. O piso é o mesmo 24h que já separa espera curta de longa.
+  //
+  // EXCEÇÃO: a espera imune COM HORÁRIO válido (`ate_o_horario`). Ali quem
+  // decide quando ela termina é o horário, não a duração — é a cadência diária
+  // "um toque por manhã": com 12h e horário 07–09, quem entra às 14h recebe às
+  // 7h do dia seguinte, e o toque das 7h volta às 7h do outro dia. Com o piso
+  // de 24h, quem entrava depois do fim do horário perdia um dia inteiro. O
+  // piso aqui é 1h, para a espera não terminar no mesmo instante em que começa.
   for (const node of [...nodes].sort(byId)) {
     if (node.type !== 'wait') continue;
     const cfg = node.config;
     if (cfg.mode !== 'fixed' || cfg.immune_to_reply !== true) continue;
-    if (cfg.duration_ms < LONG_WAIT_THRESHOLD_MS) {
+    const comHorario = cfg.ate_o_horario !== undefined && horarioDaEsperaValido(cfg.ate_o_horario);
+    const piso = comHorario ? PISO_DA_IMUNE_COM_HORARIO_MS : LONG_WAIT_THRESHOLD_MS;
+    if (cfg.duration_ms < piso) {
       errors.push({
         node_id: node.id,
         code: 'immune_wait_too_short',
-        message: `Nó "${node.id}" é imune à resposta e precisa de pelo menos 24h de espera.`,
+        message: comHorario
+          ? `Nó "${node.id}" é imune à resposta e precisa de pelo menos 1h de espera.`
+          : `Nó "${node.id}" é imune à resposta e precisa de pelo menos 24h de espera (ou de um horário para terminar).`,
       });
     }
   }
