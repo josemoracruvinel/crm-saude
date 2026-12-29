@@ -8,6 +8,12 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
+## [1.111.0] — 2026-12-29
+### Correções
+- **Empresa nova nasce com o quadro de clínica, e não mais com o de loja.** Toda empresa criada recebia o funil "Pedidos" (Carrinho abandonado, Enviado, Entregue) e só saía dele quem concluísse a etapa do quadro no assistente. Agora nasce com "Agendamentos": Novo contato, Já respondi, Entendendo o caso, Quer agendar, Escolhendo horário, Consulta marcada e Não vai marcar, com as sete etapas já ligadas aos passos da IA. As empresas que já existem ficam com o quadro que têm.
+- **O assistente reconhece mais ramos da saúde.** "Saúde mental", "psicoterapia", "terapia", "hospital", "pediatra", "fonoaudiologia" e outras especialidades passam a receber a sugestão de clínica. Quando o ramo não é reconhecido, a sugestão também é a de clínica. Os outros modelos continuam na lista.
+- **Atualizar não religa mais as etapas que alguém desligou da IA.** A cada atualização, as etapas de ganho e de perda sem ligação voltavam a ser movidas sozinhas pela IA, mesmo quando a equipe tinha desligado isso de propósito.
+
 ## [1.110.0] — 2026-12-03
 ### Novidades
 - **Fluxo com "uma mensagem por manhã" não pula mais um dia de quem entra à tarde.** A espera que não é interrompida quando o contato responde (imune à resposta) só podia ser publicada com 24 horas ou mais. Num fluxo diário com horário de 7h às 9h, quem entrava às 14h só recebia a próxima mensagem dois dias depois: as 24 horas terminavam às 14h do dia seguinte, depois do horário, e a mensagem ficava para a outra manhã. Agora, quando a espera imune tem um horário para terminar, ela pode ter a partir de 1 hora. Com 12 horas e horário de 7h às 9h, quem entra às 14h recebe às 7h do dia seguinte, e a mensagem das 7h volta às 7h do outro dia. Sem horário, o mínimo de 24 horas continua igual. Fluxos já publicados não mudam: para usar, ajuste a espera e publique de novo. Nada a fazer na instalação.

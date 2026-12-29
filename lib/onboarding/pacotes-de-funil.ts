@@ -133,7 +133,8 @@ export const PACOTES: readonly PacoteDeFunil[] = [
 ] as const;
 
 /**
- * O pacote de último recurso.
+ * O pacote de último recurso: o de clínica, porque este produto é para clínicas.
+ * "Outro tipo de negócio" continua na lista, para quem quiser escolher.
  *
  * Existe como CONSTANTE e não como `PACOTES[0]` porque quem chama precisa de uma
  * garantia de que sempre há um: um índice fixo numa lista editável é a promessa
@@ -141,7 +142,7 @@ export const PACOTES: readonly PacoteDeFunil[] = [
  * onboarding com `undefined` no lugar do quadro.
  */
 export const PACOTE_PADRAO: PacoteDeFunil =
-  PACOTES.find((p) => p.id === "generico") ??
+  PACOTES.find((p) => p.id === "clinica") ??
   (() => {
-    throw new Error("PACOTES sem o pacote genérico — ele é o último recurso do passo do funil");
+    throw new Error("PACOTES sem o pacote de clínica — ele é o último recurso do passo do funil");
   })();

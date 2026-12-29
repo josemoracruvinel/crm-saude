@@ -41,9 +41,30 @@ describe("escolher o pacote pelo que o dono escreveu", () => {
     expect(escolherPacotePorTexto("Loja de roupas").id).toBe("loja");
   });
 
-  it("cai no genérico quando não reconhece — nunca em nada", () => {
+  it("cai no quadro de clínica quando não reconhece — nunca em nada", () => {
     expect(escolherPacotePorTexto("xyzzy").id).toBe(PACOTE_PADRAO.id);
     expect(escolherPacotePorTexto("").id).toBe(PACOTE_PADRAO.id);
+  });
+
+  it("reconhece saúde dita sem a palavra clínica", () => {
+    for (const texto of [
+      "Anyma Saúde mental",
+      "saude",
+      "Psicoterapia",
+      "Terapia de casal",
+      "Fonoaudiologia",
+      "Hospital infantil",
+      "Pediatra",
+      "Serviços de saúde mental",
+      "Cardiologista",
+    ]) {
+      expect(escolherPacotePorTexto(texto).id, texto).toBe("clinica");
+    }
+  });
+
+  it("não puxa para clínica quem vende ou ensina na área da saúde", () => {
+    expect(escolherPacotePorTexto("Curso de enfermagem").id).toBe("curso");
+    expect(escolherPacotePorTexto("Loja de produtos ortopédicos").id).toBe("loja");
   });
 
   it("não se importa com acento nem caixa", () => {

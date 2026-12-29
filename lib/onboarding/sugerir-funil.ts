@@ -53,17 +53,33 @@ const PISTAS: Record<string, RegExp> = {
 };
 
 /**
+ * Saúde dita de outro jeito que não "clínica" ou "consultório".
+ *
+ * Fica fora de `PISTAS` porque estas palavras também aparecem em negócio de outro
+ * ramo ("curso de enfermagem", "loja de produtos ortopédicos"): só valem quando o
+ * texto não fala de loja, curso ou imóvel. Vale antes de "serviços", senão
+ * "serviços de saúde mental" viraria quadro de orçamento de obra.
+ */
+const SAUDE_AMPLA =
+  /\b(sa[úu]de|terapi|psico|psiqui|psican|fono|hospita|pronto.?socorro|ambulat|policl[ií]nic|consulta|pacient|doutor|pediatr|geriatr|cardiolog|dermatolog|ginecolog|obstetr|urolog|neurolog|neuroped|oftalmo|ortoped|endocrino|gastro|oncolog|reumato|pneumolog|hematolog|nefrolog|radiolog|proctolog|angiolog|otorrino|cirurgi|enferm|nutri|acupunt|quiropra|osteopat|podolog|pilates|vacina|exames?\b|laborat[óo]ri|homeopat|medicin)/i;
+
+const OUTRO_RAMO = ["imobiliaria", "curso", "loja"] as const;
+
+/**
  * O pacote cujo vocabulário mais se parece com o do negócio.
  *
  * Empate resolve pela ordem de `PISTAS`, que é estável — não por sorteio nem
  * por ordem de chave de objeto sobre entrada do usuário.
  */
 export function escolherPacotePorTexto(texto: string): PacoteDeFunil {
+  const pacote = (id: string) => PACOTES.find((x) => x.id === id) ?? PACOTE_PADRAO;
+
+  if (PISTAS.clinica!.test(texto)) return pacote("clinica");
+  if (SAUDE_AMPLA.test(texto) && !OUTRO_RAMO.some((id) => PISTAS[id]!.test(texto))) {
+    return pacote("clinica");
+  }
   for (const [id, pista] of Object.entries(PISTAS)) {
-    if (pista.test(texto)) {
-      const p = PACOTES.find((x) => x.id === id);
-      if (p) return p;
-    }
+    if (pista.test(texto)) return pacote(id);
   }
   return PACOTE_PADRAO;
 }

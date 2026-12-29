@@ -68,8 +68,8 @@ describe("os quadros prontos", () => {
     expect(sujos).toEqual([]);
   });
 
-  it("o pacote de último recurso existe e é genérico", () => {
-    expect(PACOTE_PADRAO.id).toBe("generico");
+  it("o pacote de último recurso existe e é o de clínica", () => {
+    expect(PACOTE_PADRAO.id).toBe("clinica");
   });
 
   it("cada pacote tem um id único", () => {

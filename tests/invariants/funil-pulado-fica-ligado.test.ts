@@ -32,8 +32,33 @@ import { sql, lastLine } from "./gov-helpers";
  * o banco novo que o `scripts/test-db.sh` dá a cada arquivo.
  */
 
-/** Um tenant com o funil que `trg_seed_default_pipeline_for_org` semeia. */
+/**
+ * Um tenant com o quadro de LOJA. Desde a 9223 empresa nova nasce com o de clínica;
+ * o de loja é montado aqui porque quem nasceu antes ainda o tem, e é nele que
+ * `fn_ligar_funil_pulado` age.
+ */
 function criarTenant(slug: string): { org: string; pipeline: string } {
+  const tenant = criarTenantNovo(slug);
+  sql(`
+    delete from public.crm_stages where pipeline_id = '${tenant.pipeline}'::uuid;
+    update public.crm_pipelines set name = 'Pedidos', slug = 'pedidos' where id = '${tenant.pipeline}'::uuid;
+    insert into public.crm_stages (organization_id, pipeline_id, name, slug, position, is_won, is_lost)
+    select '${tenant.org}'::uuid, '${tenant.pipeline}'::uuid, t.* from (values
+      ('Carrinho abandonado',  'carrinho_abandonado',  1000, false, false),
+      ('Aguardando pagamento', 'aguardando_pagamento', 2000, false, false),
+      ('Pago',                 'pago',                 3000, true,  false),
+      ('Em separação',         'em_separacao',         4000, false, false),
+      ('Enviado',              'enviado',              5000, false, false),
+      ('Entregue',             'entregue',             6000, false, false),
+      ('Pós-venda',            'pos_venda',            7000, false, false),
+      ('Cancelado',            'cancelado',            8000, false, true)
+    ) as t(a, b, c, d, e);
+  `);
+  return tenant;
+}
+
+/** Um tenant com o funil que `trg_seed_default_pipeline_for_org` semeia. */
+function criarTenantNovo(slug: string): { org: string; pipeline: string } {
   const out = sql(`
     insert into public.organizations (slug, display_name, legal_name, status)
     values ('${slug}', '${slug}', '${slug}', 'active')
@@ -182,5 +207,24 @@ describe("2451 · o pulo não reescreve o que alguém já mapeou", () => {
           where pipeline_id = '${pipeline}'::uuid and slug = 'pago';`);
     pularOPassoDoFunil(org);
     expect(quadro(pipeline)).toBe("8|2");
+  });
+});
+
+describe("9223 · empresa nova nasce com o quadro de clínica", () => {
+  it("sete etapas, todas com o passo da IA, e pular não muda nada", () => {
+    const { org, pipeline } = criarTenantNovo("inv-9223-clinica");
+    const estado = () =>
+      lastLine(
+        sql(`select string_agg(name || '/' || coalesce(agent_stage_hint, '-') || '/' || is_won || '/' || is_lost, ', ' order by position)
+               from public.crm_stages where pipeline_id = '${pipeline}'::uuid;`),
+      );
+    const esperado =
+      "Novo contato/new/false/false, Já respondi/contacted/false/false, " +
+      "Entendendo o caso/qualifying/false/false, Quer agendar/qualified/false/false, " +
+      "Escolhendo horário/negotiating/false/false, Consulta marcada/won/true/false, " +
+      "Não vai marcar/lost/false/true";
+    expect(estado()).toBe(esperado);
+    pularOPassoDoFunil(org);
+    expect(estado()).toBe(esperado);
   });
 });

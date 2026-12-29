@@ -9262,13 +9262,17 @@ create unique index if not exists uniq_crm_stages_pipeline_hint
 -- copiá-los para o hint não inventa nada. NENHUM outro estágio é adivinhado:
 -- inferir 'qualifying' de um nome como "Avaliação" seria o sistema decidindo
 -- semântica por semelhança de palavra, e erraria em português de outro nicho.
+--
+-- Só etapa que já existia quando a coluna nasceu (2026-07-25). O update.sh reaplica este
+-- arquivo inteiro a cada versão: sem a data, a etapa que alguém desligou da IA de
+-- propósito voltava ligada na atualização seguinte (1.111.0).
 update public.crm_stages
    set agent_stage_hint = 'won'
- where is_won and agent_stage_hint is null;
+ where is_won and agent_stage_hint is null and created_at < '2026-07-26';
 
 update public.crm_stages
    set agent_stage_hint = 'lost'
- where is_lost and agent_stage_hint is null;
+ where is_lost and agent_stage_hint is null and created_at < '2026-07-26';
 
 -- ANALYZE: `ALTER TABLE` deixa o planner sem estatística e ele passa a errar a
 -- escolha de índice em consultas de crm_leads (medido no G4-04). Custa
@@ -74670,5 +74674,44 @@ drop trigger if exists trg_consulta_pagamentos_updated_at on public.consulta_pag
 create trigger trg_consulta_pagamentos_updated_at
   before update on public.consulta_pagamentos
   for each row execute function public.fn_set_updated_at();
+
+notify pgrst, 'reload schema';
+
+-- ---- Empresa nova nasce com o quadro de clínica (migration 9223) ----
+-- O quadro com que TODA empresa nova nasce. O do projeto original era de loja
+-- ("Carrinho abandonado", "Enviado"), e só saía se a pessoa concluísse o passo do
+-- quadro no wizard. Este produto é para clínicas: nasce o pacote "clinica" de
+-- lib/onboarding/pacotes-de-funil.ts, já com o passo da IA em cada etapa. As duas
+-- listas têm de ser iguais: tests/unit/quadro-inicial-de-clinica.test.ts cobra.
+--
+-- NÃO escreve em dado existente: empresa que já existe fica com o quadro que tem.
+-- `fn_ligar_funil_pulado` (0621) continua valendo para quem nasceu com o de loja;
+-- no quadro novo ela não acha nada a ligar, porque ele já nasce ligado.
+create or replace function public.fn_seed_default_pipeline_for_org() returns trigger
+  language plpgsql
+  set search_path to 'public', 'pg_temp'
+as $$
+declare
+  v_pipeline_id uuid;
+begin
+  insert into public.crm_pipelines (organization_id, name, slug, is_default, position)
+  values (new.id, 'Agendamentos', 'agendamentos', true, 1000)
+  returning id into v_pipeline_id;
+
+  insert into public.crm_stages
+    (organization_id, pipeline_id, name, slug, position, is_won, is_lost, agent_stage_hint)
+  select new.id, v_pipeline_id, t.nome, t.slug, t.posicao, t.passo = 'won', t.passo = 'lost', t.passo
+    from (values
+      ('Novo contato',       'novo-contato',       1000, 'new'),
+      ('Já respondi',        'ja-respondi',        2000, 'contacted'),
+      ('Entendendo o caso',  'entendendo-o-caso',  3000, 'qualifying'),
+      ('Quer agendar',       'quer-agendar',       4000, 'qualified'),
+      ('Escolhendo horário', 'escolhendo-horario', 5000, 'negotiating'),
+      ('Consulta marcada',   'consulta-marcada',   6000, 'won'),
+      ('Não vai marcar',     'nao-vai-marcar',     7000, 'lost')
+    ) as t(nome, slug, posicao, passo);
+
+  return new;
+end$$;
 
 notify pgrst, 'reload schema';
